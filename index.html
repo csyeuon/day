@@ -240,6 +240,15 @@ html.zs input:not([type=color]),html.zs textarea{zoom:1.09}
 @media(min-height:481px) and (max-width:899px){.colw{height:86%;align-self:start}}
 /* 휴대폰: 크기는 그대로 두고 전체를 조금 아래로 */
 @media(min-height:481px) and (max-width:899px){.desk{position:relative;top:4px}.cols.one{margin-bottom:4px}}
+/* 일정 상자: 칸 끝과 떨어지게 */
+.cal .ev{margin:0 3px}
+@media(max-width:899px){.cal .ev{height:12px;line-height:12px}}
+.cal .ev{text-align:center;padding-left:1px;padding-right:1px}
+@media(max-width:899px){.cal .ev{padding-top:1px;line-height:11px}}
+@media(min-width:900px){.cal .ev{padding-top:1px;line-height:16px}}
+/* 칸을 넘치는 일정 이름은 끝을 흐리게 */
+.et{display:block;overflow:hidden;white-space:nowrap}
+.et.of{text-align:left;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 15px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 15px),transparent)}
 </style>
 <div id="ev" hidden></div><div id="dl" hidden></div><div id="ct" hidden></div>
 <div id="tp" hidden><div class="tpb"><div class="tph"><button data-a="tpclr">지우기</button><b>시간</b><button data-a="tpok">확인</button></div><div class="tpw" id="tpw"></div></div></div>
@@ -295,6 +304,7 @@ const MN=['January','February','March','April','May','June','July','August','Sep
 // 칸 높이에 맞춰 보여 줄 일정 개수 (나머지는 +n)
 let gridH=0;
 const room=(rows,hl)=>{if(!gridH)return hl?2:3;const pc=innerWidth>=900;return Math.max(hl?0:1,Math.floor((gridH/rows-(pc?32:28)-(hl?(pc?15:13):0))/(pc?19:15)))};
+const fade=()=>[...document.querySelectorAll('.et')].filter(e=>e.scrollWidth>e.clientWidth+1).forEach(e=>e.classList.add('of'));
 function fit(){const c=$('.trk>.cal');if(!c)return false;const h=c.clientHeight-c.firstElementChild.offsetHeight;if(Math.abs(h-gridH)<2)return false;gridH=h;render();return true}
 addEventListener('resize',()=>{const a=document.activeElement;if(!(a&&a.matches('input,textarea'))){gridH=0;render()}});
 function calSheet(key){
@@ -304,7 +314,7 @@ function calSheet(key){
   let cells=[...Array(7)].map((_,i)=>{const w=mon?(i+1)%7:i;return `<div class="w ${w%6?'':'we'}" aria-label="${WD[w]}요일">${'SMTWTFS'[w]}</div>`}).join('')+'<div class="e"></div>'.repeat(off);
   for(let i=1;i<=n;i++){
     const k=`${y}-${pad(m)}-${pad(i)}`,dow=(first.getDay()+i-1)%7,hl=holOf(k),t=vis(k),sh=room(rows,hl);
-    cells+=`<button class="${dow%6?'':'we'} ${hl?'hd':''} ${k===today?'td':''} ${k===cur?'sel':''}" data-a="pick" data-k="${k}" aria-label="${m}월 ${i}일${hl?' '+esc(hl):''}"><span class="n">${i}</span>${hl?`<span class="hol">${esc(hl)}</span>`:''}${t.slice(0,sh).map(x=>`<span class="ev ${x.done?'dn':''}" style="--c:${catC(x.cat)};color:${onC(catC(x.cat))}">${esc(x.text)}</span>`).join('')}${t.length>sh?`<span class="more">+${t.length-sh}</span>`:''}</button>`;
+    cells+=`<button class="${dow%6?'':'we'} ${hl?'hd':''} ${k===today?'td':''} ${k===cur?'sel':''}" data-a="pick" data-k="${k}" aria-label="${m}월 ${i}일${hl?' '+esc(hl):''}"><span class="n">${i}</span>${hl?`<span class="hol">${esc(hl)}</span>`:''}${t.slice(0,sh).map(x=>`<span class="ev ${x.done?'dn':''}" style="--c:${catC(x.cat)};color:${onC(catC(x.cat))}"><span class="et">${esc(x.text)}</span></span>`).join('')}${t.length>sh?`<span class="more">+${t.length-sh}</span>`:''}</button>`;
   }
   return `<div class="cal" style="grid-template-rows:auto repeat(${rows},minmax(0,1fr))">${cells}${'<div class="e"></div>'.repeat((7-(off+n)%7)%7)}</div>`;
 }
@@ -453,7 +463,7 @@ function render(){
   applyTheme();{const z={s:.93,m:1,l:1.08,xl:1.16}[S.settings.fz||'m']||1;document.documentElement.style.zoom=z===1?'':z;document.documentElement.style.setProperty('--z',z);document.documentElement.classList.toggle('zs',z<1)}
   document.body.classList.toggle('lock',!!S.settings.calLock);
   $('#app').innerHTML=tab==='set'?vSet():vCal();
-  shrinkIn();sheetCat();if(!fit())paginate();
+  shrinkIn();sheetCat();if(!fit()){paginate();fade()}
 }
 // 하루노트 기록에서도 캘린더에 필요한 것만 골라 담기
 function pickCal(d){const s=d.settings||{},o={settings:{},days:{}};['cats','wall','fz','h24','monFirst','calLock'].forEach(k=>{if(s[k]!==undefined)o.settings[k]=s[k]});
